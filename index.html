@@ -1180,13 +1180,14 @@ var ERR_SINKRON = {
   SHEET_SISWA_SAKA_TIDAK_ADA: 'Sheet Siswa tidak ditemukan di spreadsheet SAKA.',
   DATA_SAKA_KOSONG: 'Data siswa di SAKA kosong, sinkron dibatalkan.',
   JUMLAH_TURUN_DRASTIS: 'Jumlah siswa di SAKA turun drastis, sinkron dibatalkan. Periksa data SAKA.',
+  KOLOM_STATUS_SAKA_TIDAK_ADA: 'Kolom "Status" tidak ditemukan di sheet Siswa SAKA. Buka SAKA dulu agar kolom status dibuat, lalu ulangi.',
   DILARANG: 'Hanya admin yang boleh menyinkronkan.'
 };
 function sinkronSiswa(){
   $('s-btn').disabled = true; $('s-info').textContent = 'Menyinkronkan...';
   google.script.run.withSuccessHandler(function(r){
     $('s-btn').disabled = false;
-    $('s-info').textContent = r.total+' siswa tersalin ('+r.aktif+' aktif, '+r.pindah+' pindah, '+r.keluar+' keluar). Baru: '+r.baru+(r.hilang ? '. Tidak lagi ada di SAKA: '+r.hilang : '')+'.';
+    $('s-info').textContent = r.total+' siswa tersalin ('+r.aktif+' aktif, '+r.pindah+' pindah, '+r.keluar+' keluar). Baru: '+r.baru+(r.hilang ? '. Tidak lagi ada di SAKA: '+r.hilang : '')+'.'+(r.ganda ? ' NIS ganda dilewati: '+r.ganda+'.' : '')+(r.kosong ? ' Tanpa NIS dilewati: '+r.kosong+'.' : '');
     $('z-kelas').innerHTML = ''; $('zf-kelas').innerHTML = ''; $('l-kelas').innerHTML = ''; $('k-kelas').innerHTML = '';
     google.script.run.withSuccessHandler(function(d){ muat(d); kelasQR(); }).withFailureHandler(function(){}).getData(TOKEN);
   }).withFailureHandler(function(e){
