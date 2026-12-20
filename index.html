@@ -10,6 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Presensi">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1187,7 +1191,7 @@ function sinkronSiswa(){
   $('s-btn').disabled = true; $('s-info').textContent = 'Menyinkronkan...';
   google.script.run.withSuccessHandler(function(r){
     $('s-btn').disabled = false;
-    $('s-info').textContent = r.total+' siswa tersalin ('+r.aktif+' aktif, '+r.pindah+' pindah, '+r.keluar+' keluar). Baru: '+r.baru+(r.hilang ? '. Tidak lagi ada di SAKA: '+r.hilang : '')+'.'+(r.ganda ? ' NIS ganda dilewati: '+r.ganda+'.' : '')+(r.kosong ? ' Tanpa NIS dilewati: '+r.kosong+'.' : '');
+    $('s-info').textContent = r.total+' siswa tersalin ('+r.aktif+' aktif, '+r.pindah+' pindah, '+r.keluar+' keluar). Baru: '+r.baru+(r.hilang ? '. Tidak lagi ada di SAKA: '+r.hilang : '')+'.'+(r.ganda ? ' NIS ganda (baris kedua dilewati): '+r.ganda+'. Perbaiki di SAKA: '+(r.daftarGanda||[]).join('; ')+'.' : '')+(r.kosong ? ' Tanpa NIS dilewati: '+r.kosong+'.' : '');
     $('z-kelas').innerHTML = ''; $('zf-kelas').innerHTML = ''; $('l-kelas').innerHTML = ''; $('k-kelas').innerHTML = '';
     google.script.run.withSuccessHandler(function(d){ muat(d); kelasQR(); }).withFailureHandler(function(){}).getData(TOKEN);
   }).withFailureHandler(function(e){
