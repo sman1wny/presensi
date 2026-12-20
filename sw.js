@@ -1,6 +1,6 @@
 // Service worker Presensi WNY: cukup agar aplikasi bisa dipasang & halaman utama cepat dibuka.
 // Data (Apps Script) TIDAK pernah di-cache di sini: hanya permintaan satu-alamat (same-origin).
-const VERSI = 'presensi-v7';
+const VERSI = 'presensi-v8';
 const INTI = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.svg', 'logo-sekolah.png', 'logo-app.svg'];
 
 self.addEventListener('install', e => {
