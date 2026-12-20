@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Presensi">
+<meta name="apple-mobile-web-app-title" content="Presensi WNY">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<title>Presensi Gerbang</title>
+<title>Presensi WNY</title>
 <script>
 // PWA: tangkap tombol "pasang" bawaan Chrome sedini mungkin & daftarkan service worker (syarat agar bisa dipasang)
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.__pwaEvt = e; window.dispatchEvent(new Event('pwa-siap')); });
@@ -335,7 +335,7 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
   <h1><span id="judul">Scan Presensi</span><span id="user"></span></h1><span class="chip" id="tgl-hdr"></span>
 </header>
 <div id="bar" class="hide">
-  <div class="sb-head"><img alt="" src="logo-sekolah.png" onerror="this.remove()"><div><b>Presensi Gerbang</b><small>SMAN 1 Wanayasa</small></div></div>
+  <div class="sb-head"><img alt="" src="logo-sekolah.png" onerror="this.remove()"><div><b>Presensi WNY</b><small>SMAN 1 Wanayasa</small></div></div>
   <div id="menu" class="hide">
     <button id="t-lap" onclick="tab('lap')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20x%3D%2210%22%20y%3D%226%22%20width%3D%2244%22%20height%3D%2252%22%20rx%3D%228%22%20fill%3D%22%231976d2%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2236%22%20width%3D%227%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22%23ffc72c%22%2F%3E%3Crect%20x%3D%2229%22%20y%3D%2227%22%20width%3D%227%22%20height%3D%2223%22%20rx%3D%222%22%20fill%3D%22%2300aeef%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2217%22%20width%3D%227%22%20height%3D%2233%22%20rx%3D%222%22%20fill%3D%22%2300934c%22%2F%3E%3C%2Fsvg%3E"></span>Laporan</button>
     <button id="t-qr" onclick="tab('qr')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2222%22%20r%3D%229%22%20fill%3D%22%2300aeef%22%2F%3E%3Cpath%20d%3D%22M5%2053a15%2017%200%200%201%2030%200z%22%20fill%3D%22%2300aeef%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2222%22%20r%3D%229%22%20fill%3D%22%23ffc72c%22%2F%3E%3Cpath%20d%3D%22M29%2053a15%2017%200%200%201%2030%200z%22%20fill%3D%22%23ffc72c%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2225%22%20r%3D%229%22%20fill%3D%22%2300934c%22%2F%3E%3Cpath%20d%3D%22M17%2056a15%2017%200%200%201%2030%200z%22%20fill%3D%22%2300934c%22%2F%3E%3C%2Fsvg%3E"></span>Kartu QR</button>
@@ -357,7 +357,7 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 </div>
 <section id="login" class="hide"><div class="lg">
   <video class="lg-video" muted loop playsinline aria-hidden="true"></video>
-  <div class="lg-kiri"><div class="lg-logo"><img src="logo-sekolah.png" alt="Logo SMAN 1 Wanayasa" onerror="this.remove()"></div><h1>PRESENSI GERBANG</h1><p>SMAN 1 WANAYASA</p></div>
+  <div class="lg-kiri"><div class="lg-logo"><img src="logo-sekolah.png" alt="Logo SMAN 1 Wanayasa" onerror="this.remove()"></div><h1>PRESENSI WNY</h1><p>SMAN 1 WANAYASA</p></div>
   <div class="lg-kanan"><div class="lg-isi">
     <h2>Masuk</h2>
     <label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="none" autocorrect="off">
@@ -1627,7 +1627,7 @@ function tglHdr(){
   $('tgl-hdr').textContent = h[d.getDay()] + ', ' + d.getDate() + ' ' + b[d.getMonth()] + ' ' + d.getFullYear();
 }
 var _tab = tab;
-tab = function(t){ _tab(t); $('judul').textContent = JUDUL[t] || 'Presensi Gerbang'; tglHdr(); };
+tab = function(t){ _tab(t); $('judul').textContent = JUDUL[t] || 'Presensi WNY'; tglHdr(); };
 
 var vMuat = false;
 function muatVideo(){

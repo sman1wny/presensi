@@ -1,4 +1,4 @@
-// Service worker Presensi Gerbang: cukup agar aplikasi bisa dipasang & halaman utama cepat dibuka.
+// Service worker Presensi WNY: cukup agar aplikasi bisa dipasang & halaman utama cepat dibuka.
 // Data (Apps Script) TIDAK pernah di-cache di sini: hanya permintaan satu-alamat (same-origin).
 const VERSI = 'presensi-v5';
 const INTI = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.svg', 'logo-sekolah.png'];
