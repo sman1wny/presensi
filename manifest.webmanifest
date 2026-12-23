@@ -1,6 +1,6 @@
 {
-  "name": "Presensi WNY",
-  "short_name": "Presensi WNY",
+  "name": "WNY",
+  "short_name": "WNY",
   "description": "Presensi kedatangan dan kepulangan siswa SMAN 1 Wanayasa lewat scan QR",
   "start_url": "./",
   "scope": "./",

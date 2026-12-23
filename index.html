@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Presensi WNY">
+<meta name="apple-mobile-web-app-title" content="WNY">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<title>Presensi WNY</title>
+<title>WNY</title>
 <script>
 // PWA: tangkap tombol "pasang" bawaan Chrome sedini mungkin & daftarkan service worker (syarat agar bisa dipasang)
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.__pwaEvt = e; window.dispatchEvent(new Event('pwa-siap')); });
@@ -330,6 +330,22 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){@media (max-width:767px){nav{background:rgba(255,255,255,.92)}}}
 @media (prefers-reduced-transparency:reduce){@media (max-width:767px){nav{background:#fff}}}
 </style>
+<style id="kp-css">
+.kp-kartu{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:14px;color:#334155}
+.kp-baris{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kp-btn{padding:8px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:12px;font-weight:700}
+.kp-btn.on{background:#047857;border-color:#047857;color:#fff}
+.kp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.kp-grid .kp-kartu{margin:0;padding:0;overflow:hidden}
+.kp-grid h4{background:#1e3a8a;color:#fff;text-align:center;padding:10px;font-size:13px;font-weight:800}
+.kp-grid table{width:100%;text-align:center;font-size:12px;font-weight:600}
+.kp-grid th{padding:6px 0;font-size:10px;background:#2563eb;color:#fff}.kp-grid th.kp-merah{background:#e11d48;color:#fff}.kp-grid td{height:32px;color:#000}
+.kp-tgl{display:inline-block;width:24px;line-height:24px;border-radius:7px}
+.kp-merah{color:#e11d48}.kp-ini{outline:2px solid #0f172a}
+.kp-ag{border-top:1px solid #e2e8f0;padding:8px 12px;font-size:11px}
+.kp-ag p{padding:2px 0}
+.kp-grid h4{margin:0}.kp-grid table{margin:0;border:0;border-radius:0;box-shadow:none;background:#fff;border-collapse:collapse;table-layout:fixed}.kp-grid th,.kp-grid td{border:0;padding-left:0;padding-right:0;text-align:center;text-transform:none}.kp-grid th:first-child,.kp-grid td:first-child,.kp-grid th:last-child,.kp-grid td:last-child{padding-left:0;padding-right:0;border-radius:0}
+</style>
 </head>
 <body>
 <header id="hdr" class="hide">
@@ -340,6 +356,7 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
   <div class="sb-head"><img alt="" src="logo-app.svg" onerror="this.remove()"><div><b>Presensi WNY</b><small>SMAN 1 Wanayasa</small></div></div>
   <div id="menu" class="hide">
     <button id="t-lap" onclick="tab('lap')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20x%3D%2210%22%20y%3D%226%22%20width%3D%2244%22%20height%3D%2252%22%20rx%3D%228%22%20fill%3D%22%231976d2%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%2236%22%20width%3D%227%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22%23ffc72c%22%2F%3E%3Crect%20x%3D%2229%22%20y%3D%2227%22%20width%3D%227%22%20height%3D%2223%22%20rx%3D%222%22%20fill%3D%22%2300aeef%22%2F%3E%3Crect%20x%3D%2239%22%20y%3D%2217%22%20width%3D%227%22%20height%3D%2233%22%20rx%3D%222%22%20fill%3D%22%2300934c%22%2F%3E%3C%2Fsvg%3E"></span>Laporan</button>
+    <button id="t-kalender" onclick="tab('kalender')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='10' fill='%23fff' stroke='%23cbd5e1' stroke-width='2'/%3E%3Cpath d='M6 20a10 10 0 0 1 10-10h32a10 10 0 0 1 10 10v6H6z' fill='%23ef4444'/%3E%3Cpath d='M20 5v11M44 5v11' stroke='%23475569' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 35h7M29 35h7M42 35h7M16 47h7M29 47h7' stroke='%2364748b' stroke-width='6'/%3E%3Ccircle cx='46' cy='47' r='7' fill='%23f59e0b'/%3E%3C/svg%3E"></span>Kalender</button>
     <button id="t-qr" onclick="tab('qr')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2222%22%20r%3D%229%22%20fill%3D%22%2300aeef%22%2F%3E%3Cpath%20d%3D%22M5%2053a15%2017%200%200%201%2030%200z%22%20fill%3D%22%2300aeef%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2222%22%20r%3D%229%22%20fill%3D%22%23ffc72c%22%2F%3E%3Cpath%20d%3D%22M29%2053a15%2017%200%200%201%2030%200z%22%20fill%3D%22%23ffc72c%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2225%22%20r%3D%229%22%20fill%3D%22%2300934c%22%2F%3E%3Cpath%20d%3D%22M17%2056a15%2017%200%200%201%2030%200z%22%20fill%3D%22%2300934c%22%2F%3E%3C%2Fsvg%3E"></span>Kartu QR</button>
     <button id="t-jadwal" onclick="tab('jadwal')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2226%22%20fill%3D%22%231976d2%22%2F%3E%3Cpath%20d%3D%22M32%206a26%2026%200%200%201%2026%2026H32z%22%20fill%3D%22%23ffc72c%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2218%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M32%2021v12l9%206%22%20fill%3D%22none%22%20stroke%3D%22%2300934c%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"></span>Jadwal</button>
     <button id="t-arsip" onclick="tab('arsip')"><span class="ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20fill%3D%22%231976d2%22%20d%3D%22M8%2010h32v10H8z%22%2F%3E%3Cpath%20fill%3D%22%2300aeef%22%20d%3D%22M8%2020h32v10H8z%22%2F%3E%3Cpath%20fill%3D%22%2300964b%22%20d%3D%22M8%2030h32v8c0%203-7%206-16%206S8%2041%208%2038z%22%2F%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2210%22%20rx%3D%2216%22%20ry%3D%226%22%20fill%3D%22%23ffc72c%22%2F%3E%3C%2Fsvg%3E"></span>Arsip</button>
@@ -533,6 +550,8 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
   <p class="stat">Hapus catatan yang salah, atau tambahkan scan yang terlewat. Setiap koreksi tercatat beserta nama pengoreksi. Bulan yang sudah diarsipkan tidak bisa dikoreksi.</p>
 </section>
 
+<section id="p-kalender" class="hide"><div id="kp-isi"></div></section>
+
 <section id="p-qr" class="hide">
   <div class="row noprint">
     <select id="q-kelas" onchange="buatKartu()"></select>
@@ -636,14 +655,15 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') bukaMenu(false); });
 function tab(t){
   bukaMenu(false);
-  $('t-lain').classList.toggle('on', ['lap','qr','jadwal','arsip','pengguna','pengaturan'].indexOf(t) >= 0);
+  $('t-lain').classList.toggle('on', ['lap','kalender','qr','jadwal','arsip','pengguna','pengaturan'].indexOf(t) >= 0);
   window.scrollTo(0, 0);
-  ['scan','rekap','lap','izin','koreksi','qr','jadwal','arsip','pengguna','pengaturan'].forEach(function(x){
+  ['scan','rekap','lap','izin','koreksi','kalender','qr','jadwal','arsip','pengguna','pengaturan'].forEach(function(x){
     $('p-'+x).classList.toggle('hide', x!==t);
     $('t-'+x).classList.toggle('on', x===t);
   });
   if(t==='rekap') rekap();
   if(t==='qr') kelasQR();
+  if(t==='kalender') siapKalender();
   if(t==='lap') siapLaporan();
   if(t==='izin') siapIzin();
   if(t==='koreksi') siapKoreksi();
@@ -1643,6 +1663,84 @@ var _tl = tampilLogin;
 tampilLogin = function(p){ _tl(p); muatVideo(); };
 if(!$('login').classList.contains('hide')) muatVideo();
 tglHdr();
+
+// ===== KALENDER PENDIDIKAN (tampilan sama dengan SAKA, hanya lihat) =====
+const KP = { data: null, ta: (new Date().getMonth() >= 6 ? 0 : -1) + new Date().getFullYear(), smt: new Date().getMonth() >= 6 ? 'ganjil' : 'genap' };
+const KP_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const KP_AWAL = [['Kegiatan Sekolah','#2563eb'],['Libur','#dc2626'],['Ujian','#d97706'],['Semester','#7c3aed'],['Lainnya','#64748b']];
+const kpIso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+const kpKategori = () => KP.data.kategori.length ? KP.data.kategori : KP_AWAL.map(k => ({ nama: k[0], warna: k[1] }));
+const kpWarna = n => { const k = kpKategori().find(x => x.nama === n); return k && /^#[0-9a-f]{6}$/i.test(k.warna) ? k.warna : '#64748b'; };
+// Angka hitam di latar terang (abu muda/mendekati putih), putih di latar gelap.
+const kpTeks = h => (parseInt(h.slice(1, 3), 16) * 299 + parseInt(h.slice(3, 5), 16) * 587 + parseInt(h.slice(5, 7), 16) * 114) / 1000 > 160 ? '#000' : '#fff';
+const kpLama = a => new Date(a.selesai || a.mulai) - new Date(a.mulai);
+function kpBulan(y, m) {
+  const enam = KP.data.hariEfektif === '6';
+  const libur = h => h === 0 || (!enam && h === 6);
+  const kosong = new Date(y, m, 1).getDay(), akhir = new Date(y, m + 1, 0).getDate();
+  const hariIni = new Date().toDateString();
+  let sel = '<tr>' + '<td></td>'.repeat(kosong);
+  for (let d = 1; d <= akhir; d++) {
+    const iso = kpIso(y, m, d), h = (kosong + d - 1) % 7;
+    const ada = KP.data.agenda.filter(a => iso >= a.mulai && iso <= (a.selesai || a.mulai)).sort((a, b) => kpLama(a) - kpLama(b));
+    const warnai = ada.length && !libur(h);
+    sel += '<td><span class="kp-tgl' + (libur(h) ? ' kp-merah' : '') + (new Date(y, m, d).toDateString() === hariIni ? ' kp-ini' : '') + '"' +
+      (warnai ? ' style="background:' + kpWarna(ada[0].kategori) + ';color:' + kpTeks(kpWarna(ada[0].kategori)) + '"' : '') + '>' + d + '</span></td>';
+    if (h === 6 && d < akhir) sel += '</tr><tr>';
+  }
+  const a0 = kpIso(y, m, 1), a1 = kpIso(y, m, akhir);
+  const tgl = s => Number(s.slice(8)) + (s.slice(5, 7) === a0.slice(5, 7) ? '' : ' ' + KP_BULAN[Number(s.slice(5, 7)) - 1].slice(0, 3));
+  const daftar = KP.data.agenda.filter(a => a.mulai <= a1 && (a.selesai || a.mulai) >= a0).sort((a, b) => a.mulai.localeCompare(b.mulai))
+    .map(a => '<p title="' + esc(a.deskripsi) + '"><b style="color:#000"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #64748b;margin-right:4px;background:' + kpWarna(a.kategori) + '"></span>' + tgl(a.mulai) +
+      (a.selesai && a.selesai !== a.mulai ? '–' + tgl(a.selesai) : '') + ':</b> ' + esc(a.kegiatan) + '</p>').join('');
+  return '<div class="kp-kartu"><h4>' + KP_BULAN[m].toUpperCase() + ' ' + y + '</h4><table><tr>' +
+    ['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((n, i) => '<th class="' + (libur(i) ? 'kp-merah' : '') + '">' + n + '</th>').join('') +
+    '</tr>' + sel + '</tr></table><div class="kp-ag">' + (daftar || '<p>Tidak ada agenda.</p>') + '</div></div>';
+}
+
+function kpGambar() {
+  const btn = (aksi, teks, on) => '<button class="kp-btn' + (on ? ' on' : '') + '" data-aksi="' + aksi + '">' + teks + '</button>';
+  const bulan = [];
+  for (let i = 0; i < 12; i++) {
+    if ((KP.smt === 'ganjil' && i > 5) || (KP.smt === 'genap' && i < 6)) continue;
+    bulan.push(kpBulan(KP.ta + (i > 5 ? 1 : 0), (i + 6) % 12));
+  }
+  $('kp-isi').innerHTML = '<div class="kp-kartu"><div class="kp-baris">' + btn('mundur', '‹') + '<b>TA ' + KP.ta + '/' + (KP.ta + 1) + '</b>' + btn('maju', '›') +
+    btn('ganjil', 'Ganjil', KP.smt === 'ganjil') + btn('genap', 'Genap', KP.smt === 'genap') + btn('penuh', 'Satu Tahun', KP.smt === 'penuh') + btn('cetak', 'Cetak / PDF') +
+    '</div><div class="kp-baris" style="margin-top:10px;font-size:11px;font-weight:700">' +
+    kpKategori().map(k => '<span><span style="display:inline-block;width:10px;height:10px;border:1px solid #64748b;background:' + kpWarna(k.nama) + '"></span> ' + esc(k.nama) + '</span>').join('') +
+    '</div></div><div class="kp-grid" id="kp-grid">' + bulan.join('') + '</div>';
+}
+function siapKalender() {
+  if (!KP.data) { try { KP.data = JSON.parse(localStorage.kalender || 'null'); } catch (e) {} }
+  if (KP.data) kpGambar(); else $('kp-isi').innerHTML = '<p class="kp-kartu">Memuat kalender...</p>';
+  google.script.run
+    .withSuccessHandler(function(r) { KP.data = r; try { localStorage.kalender = JSON.stringify(r); } catch (e) {} kpGambar(); })
+    .withFailureHandler(function(e) {
+      if (gagalSesi(e) || KP.data) return;
+      $('kp-isi').innerHTML = '<p class="kp-kartu">Kalender belum bisa dimuat. Periksa koneksi, lalu buka lagi menu ini.</p>';
+    })
+    .getKalender(TOKEN);
+}
+function kpCetak() {
+  const w = window.open('', '_blank');
+  if (!w) return;
+  const css = $('kp-css').textContent;
+  w.document.write('<title>Kalender Pendidikan</title><style>*{margin:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:sans-serif;padding:8px}' + css +
+    '.kp-grid{grid-template-columns:repeat(3,1fr);gap:8px}.kp-grid .kp-kartu{break-inside:avoid}h3{text-align:center;margin-bottom:8px}</style><h3>KALENDER PENDIDIKAN SMAN 1 WANAYASA<br>TAHUN AJARAN ' + KP.ta + '/' + (KP.ta + 1) + '</h3>' + $('kp-grid').outerHTML);
+  w.document.close();
+  setTimeout(function() { w.print(); }, 300);
+}
+document.addEventListener('click', function(ev) {
+  const el = ev.target.closest('#kp-isi [data-aksi]');
+  if (!el) return;
+  const x = el.dataset.aksi;
+  if (x === 'mundur') KP.ta--;
+  else if (x === 'maju') KP.ta++;
+  else if (x === 'cetak') return kpCetak();
+  else KP.smt = x;
+  kpGambar();
+});
 </script>
 </body>
 </html>
