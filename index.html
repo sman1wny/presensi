@@ -162,7 +162,7 @@ nav{padding:0;gap:0;border-radius:0;background:none;border:0;box-shadow:none;-we
 nav button{height:auto;min-height:48px;padding:4px 0;gap:4px;border-radius:12px;color:#94a3b8;font-size:10px;font-weight:600}
 nav button.on{background:none;color:var(--brand);font-weight:700}
 nav .d-ik{display:none}
-#t-scan{order:1}#t-rekap{order:2}#t-lain{order:3}#t-izin{order:4}#t-koreksi{order:5}
+#t-rekap{order:1}#t-scan{order:2}#t-lain{order:3}#t-izin{order:4}#t-koreksi{order:5}
 nav:has(#t-rekap.hide)::after{content:"";order:0;flex:1}
 #t-lain{flex:0 0 56px;width:56px;height:56px;min-height:0;margin:-30px 8px 18px;border-radius:50%;background:var(--brand);color:#fff;font-size:0;box-shadow:0 8px 20px rgba(79,70,229,.4),0 0 0 6px #fff;transition:transform .3s}
 #t-lain.on{background:var(--brand);color:#fff}
@@ -357,6 +357,27 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 .kp-ag p{padding:2px 0}
 .kp-grid h4{margin:0}.kp-grid table{margin:0;border:0;border-radius:0;box-shadow:none;background:#fff;border-collapse:collapse;table-layout:fixed}.kp-grid th,.kp-grid td{border:0;padding-left:0;padding-right:0;text-align:center;text-transform:none}.kp-grid th:first-child,.kp-grid td:first-child,.kp-grid th:last-child,.kp-grid td:last-child{padding-left:0;padding-right:0;border-radius:0}
 </style>
+<style>
+/* Akses cepat sejajar di tengah bottom bar HP (tidak menonjol ke atas) */
+@media (max-width:767px){
+  nav #t-lain,nav #t-lain.on{flex:0 0 2.75rem;width:2.75rem;height:2.75rem;margin:0 4px;box-shadow:0 4px 10px rgba(25,118,210,.35)}
+}
+</style>
+<style>
+.app-ik{display:none}
+@media (max-width:767px){
+  nav #t-scan .d-ik{display:none}
+  nav #t-scan .app-ik{display:block;width:2rem;height:2rem;margin:0 auto;transition:transform .15s}
+  nav #t-scan.on .app-ik{transform:scale(1.12)}
+}
+</style>
+<style>
+#t-kalbar{display:none}
+@media (max-width:767px){
+  nav:has(#t-rekap.hide) #t-kalbar{display:flex;order:1;justify-content:center;align-items:center}
+  nav:has(#t-rekap.hide)::after{display:none}
+}
+</style>
 </head>
 <body>
 <header id="hdr" class="hide">
@@ -378,7 +399,8 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
   </div>
   <div id="menu-latar" onclick="bukaMenu(false)"></div>
   <nav aria-label="Menu utama">
-    <button id="t-scan" aria-label="Scan" class="on" onclick="tab('scan')"><svg class="m-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg><span class="ik d-ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2218%22%20r%3D%229%22%20fill%3D%22%231976d2%22%2F%3E%3Cpath%20d%3D%22M11%2049a15%2017%200%200%201%2030%200z%22%20fill%3D%22%231976d2%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2243%22%20r%3D%2214%22%20fill%3D%22%2300934c%22%2F%3E%3Cpath%20d%3D%22M39%2043l4%204%208-8%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"></span>Scan</button>
+    <button id="t-kalbar" aria-label="Kalender" onclick="tab('kalender')"><span class="ik d-ik"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='10' fill='%23fff' stroke='%23cbd5e1' stroke-width='2'/%3E%3Cpath d='M6 20a10 10 0 0 1 10-10h32a10 10 0 0 1 10 10v6H6z' fill='%23ef4444'/%3E%3Cpath d='M20 5v11M44 5v11' stroke='%23475569' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M16 35h7M29 35h7M42 35h7M16 47h7M29 47h7' stroke='%2364748b' stroke-width='6'/%3E%3Ccircle cx='46' cy='47' r='7' fill='%23f59e0b'/%3E%3C/svg%3E"></span></button>
+    <button id="t-scan" aria-label="Scan" class="on" onclick="tab('scan')"><img class="app-ik" alt="" src="icon-192.png"><svg class="m-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg><span class="ik d-ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2218%22%20r%3D%229%22%20fill%3D%22%231976d2%22%2F%3E%3Cpath%20d%3D%22M11%2049a15%2017%200%200%201%2030%200z%22%20fill%3D%22%231976d2%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2243%22%20r%3D%2214%22%20fill%3D%22%2300934c%22%2F%3E%3Cpath%20d%3D%22M39%2043l4%204%208-8%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"></span>Scan</button>
     <button id="t-rekap" aria-label="Rekap" onclick="tab('rekap')"><svg class="m-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-9M12 20V4M19 20v-6"/></svg><span class="ik d-ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%2222%22%20height%3D%2230%22%20rx%3D%224%22%20fill%3D%22%231976d2%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%228%22%20width%3D%2222%22%20height%3D%2218%22%20rx%3D%224%22%20fill%3D%22%23ffc72c%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2242%22%20width%3D%2222%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%2300aeef%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2230%22%20width%3D%2222%22%20height%3D%2226%22%20rx%3D%224%22%20fill%3D%22%2300934c%22%2F%3E%3C%2Fsvg%3E"></span>Rekap</button>
     <button id="t-izin" aria-label="Izin dan sakit" onclick="tab('izin')"><svg class="m-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 13l2 2 4-4"/></svg><span class="ik d-ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20x%3D%2214%22%20y%3D%227%22%20width%3D%2240%22%20height%3D%2250%22%20rx%3D%227%22%20fill%3D%22%231976d2%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%227%22%20width%3D%2210%22%20height%3D%2250%22%20rx%3D%224%22%20fill%3D%22%23ffc72c%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2217%22%20width%3D%2220%22%20height%3D%225%22%20rx%3D%222%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2228%22%20width%3D%2215%22%20height%3D%225%22%20rx%3D%222%22%20fill%3D%22%2300aeef%22%2F%3E%3Cpath%20d%3D%22M38%2040h9v17l-4.5-5-4.5%205z%22%20fill%3D%22%2300934c%22%2F%3E%3C%2Fsvg%3E"></span>Izin</button>
     <button id="t-koreksi" aria-label="Koreksi scan" onclick="tab('koreksi')"><svg class="m-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span class="ik d-ik"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Crect%20x%3D%2212%22%20y%3D%2210%22%20width%3D%2240%22%20height%3D%2248%22%20rx%3D%227%22%20fill%3D%22%2300aeef%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%225%22%20width%3D%2220%22%20height%3D%2211%22%20rx%3D%224%22%20fill%3D%22%23ffc72c%22%2F%3E%3Cpath%20d%3D%22M21%2029h22M21%2039h22M21%2049h13%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"></span>Koreksi</button>
@@ -679,6 +701,9 @@ function tab(t){
   if(t==='rekap') rekap();
   if(t==='qr') kelasQR();
   if(t==='kalender') siapKalender();
+  var diBar = t==='kalender' && $('t-rekap').classList.contains('hide');
+  $('t-kalbar').classList.toggle('on', diBar);
+  if(diBar) $('t-lain').classList.remove('on');
   if(t==='lap') siapLaporan();
   if(t==='izin') siapIzin();
   if(t==='koreksi') siapKoreksi();
