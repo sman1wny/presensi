@@ -1439,7 +1439,7 @@ function pesanKoreksi(e){
 function siapKoreksi(){
   if($('k-kelas').options.length < 1){
     var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
-    $('k-kelas').innerHTML = Object.keys(ks).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+    $('k-kelas').innerHTML = '<option value="">Pilih kelas</option>' + Object.keys(ks).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
   }
   if(!$('k-tgl').value) $('k-tgl').value = hariIni();
   muatKoreksi();
@@ -1449,7 +1449,7 @@ function muatKoreksi(pesan){
   KPESAN = (typeof pesan === 'string') ? pesan : '';
   var t = $('k-tgl').value, k = $('k-kelas').value;
   tutupKoreksi();
-  if(!t || !k) return;
+  if(!t || !k){ KD = {}; $('k-tabel').innerHTML = ''; $('k-info').textContent = 'Pilih tanggal dan kelas.'; return; }
   if(t > hariIni()){ $('k-tabel').innerHTML = ''; $('k-info').textContent = 'Tanggal tidak boleh di masa depan.'; return; }
   $('k-info').textContent = 'Memuat...';
   google.script.run.withSuccessHandler(function(r){
@@ -1466,6 +1466,7 @@ function selK(nis, jenis){
 }
 function gambarKoreksi(){
   var k = $('k-kelas').value, q = $('k-cari').value.trim().toLowerCase(), n = 0;
+  if(!k) return; // belum memilih kelas
   var h = '<thead><tr><th>Nama</th><th>Masuk</th><th>Pulang</th></tr></thead><tbody>';
   Object.keys(S).filter(function(x){ return S[x].k===k && (!q || S[x].n.toLowerCase().indexOf(q) >= 0); })
     .sort(function(a,b){ return S[a].n.localeCompare(S[b].n); })
