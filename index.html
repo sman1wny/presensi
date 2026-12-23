@@ -330,6 +330,17 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){@media (max-width:767px){nav{background:rgba(255,255,255,.92)}}}
 @media (prefers-reduced-transparency:reduce){@media (max-width:767px){nav{background:#fff}}}
 </style>
+<style>
+#libur-info{display:none;text-align:center;padding:32px 16px}
+#p-scan.libur>*{display:none!important}
+#p-scan.libur>#libur-info{display:block!important}
+#libur-info b{display:block;font-size:22px;color:#b91c1c;margin-bottom:8px}
+.kp-ag p[data-id],.kp-grid td[data-tgl]{cursor:pointer}
+.kp-tirai{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.kp-tirai .kp-kartu>b{display:block;margin-bottom:10px}
+.kp-tirai .kp-kartu{width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.kp-tirai input,.kp-tirai select,.kp-tirai textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px;font-size:16px;margin:3px 0 10px;background:#fff;color:#0f172a}
+</style>
 <style id="kp-css">
 .kp-kartu{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:14px;color:#334155}
 .kp-baris{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -390,6 +401,7 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 <main id="app" class="hide">
 
 <section id="p-scan">
+  <div id="libur-info" class="panel" role="status"><b>Hari ini libur</b><div id="libur-ket"></div><div class="stat" style="justify-content:center;margin-top:12px">Fungsi scan dinonaktifkan.</div></div>
   <div class="seg">
     <button id="m-MASUK" class="on" onclick="setMode('MASUK')">MASUK</button>
     <button id="m-PULANG" onclick="setMode('PULANG')">PULANG</button>
@@ -624,6 +636,8 @@ if (typeof google === 'undefined' || !google.script) {
 var J = {batas:'07:00', pulang:'15:00'};
 var AKSES = {MASUK:true, PULANG:true, AWAL:true};
 var NAMA_MODE = {MASUK:'masuk', PULANG:'pulang', AWAL:'pulang cepat'};
+var KAM = null, PERAN = '';
+var KP = { data: null, ta: (new Date().getMonth() >= 6 ? 0 : -1) + new Date().getFullYear(), smt: new Date().getMonth() >= 6 ? 'ganjil' : 'genap' };
 var S = {}, mode = 'MASUK', done = new Set(), cnt = 0, busy = false, started = false;
 var queue = JSON.parse(localStorage.antrean || '[]');
 var lastCode = '', lastTime = 0;
@@ -637,6 +651,7 @@ function hariIni(d){
 function gantiHari(){
   if(!TOKEN || HARI === hariIni()) return;
   HARI = hariIni(); done = new Set(); cnt = 0;
+  cekLibur(); muatLibur();
   $('cnt').textContent = 'Scan sesi ini: 0';
   google.script.run.withSuccessHandler(muat).withFailureHandler(gagalSesi).getData(TOKEN);
 }
@@ -828,14 +843,15 @@ function hitungUlangStatus(){
 
 // --- Kamera ---
 function mulaiKamera(){
-  if(started) return; started = true;
+  if(started || liburPada(isoHariIni())) return; started = true;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     started = false;
     tampil('bad','Kamera diblokir oleh browser','Buka tautan di Chrome/Safari (bukan dari WhatsApp), atau pakai tombol Scan dari foto','');
     return;
   }
-  var qr = new Html5Qrcode('reader');
+  var qr = KAM = new Html5Qrcode('reader');
   qr.start({facingMode:'environment'}, {fps:15, qrbox:{width:240,height:240}}, onScan, function(){})
+    .then(cekLibur)
     .catch(function(e){
       started = false;
       var d = String((e && (e.name || e.message)) || e).replace(/[<>]/g,'');
@@ -843,7 +859,7 @@ function mulaiKamera(){
     });
 }
 function scanFoto(inp){
-  var f = inp.files && inp.files[0]; if(!f) return;
+  var f = inp.files && inp.files[0]; if(!f || cekLibur()) return;
   var q = new Html5Qrcode('tmpqr');
   q.scanFile(f, false).then(function(x){ onScan(x, true); })
     .catch(function(){ tampil('bad','QR tidak terbaca','Foto kurang jelas, coba ulangi dari jarak lebih dekat',''); });
@@ -864,6 +880,7 @@ function tampil(cls, n, k, s){
 function manual(){ var v = $('manual').value; $('manual').value = ''; if(v) onScan(v, true); }
 
 function onScan(text, paksa){
+  if(cekLibur()) return;
   if(PA) return; // form alasan pulang awal sedang terbuka: selesaikan atau batalkan dulu
   var nis = String(text).trim(), now = Date.now();
   if(!paksa && nis === lastCode && now - lastTime < 3000) return;
@@ -914,7 +931,7 @@ function tutupAwal(){
   $('awal-alasan').value = ''; $('awal-ket').value = ''; $('awal-err').textContent = '';
 }
 function simpanAwal(){
-  if(!PA) return;
+  if(!PA || cekLibur()) return;
   var nis = PA.nis, s = S[nis] || {n:nis, k:''};
   var a = $('awal-alasan').value, k = $('awal-ket').value.trim();
   if(!a){ $('awal-err').textContent = 'Pilih alasan terlebih dulu.'; return; }
@@ -950,6 +967,7 @@ function kirim(paksa){
     queue.splice(0, b.length); busy = false; gagalKirim = 0; tundaSampai = 0; pingGagal = false; terakhirOk = Date.now();
     simpanAntrean(); if(queue.length) kirim();
     if(r && r.tanpaAkses) tampil('bad','Ditolak server', r.tanpaAkses+' catatan tidak tersimpan karena akun ini tidak punya akses untuk jenis scan tersebut. Hubungi admin.','');
+    else if(r && r.libur) tampil('bad','Ditolak server', r.libur+' catatan tidak tersimpan karena bertanggal hari libur.','');
     else if(r && r.tolak) tampil('bad','Pulang awal ditolak server', r.tolak+' catatan tidak tersimpan (siswa belum tercatat masuk atau alasan kosong). Periksa di tab Koreksi.','');
   }).withFailureHandler(function(e){
     busy = false;
@@ -1384,7 +1402,7 @@ function selesaiBatal(x, s){
 var KD = {}, KSEL = null, KARSIP = false, KPESAN = '';
 var ERR_KOREKSI = {
   TANGGAL_SALAH: 'Tanggal tidak valid.', JAM_SALAH: 'Jam tidak valid.', JENIS_SALAH: 'Jenis tidak valid.',
-  SUDAH_ADA: 'Catatan itu sudah ada.', TIDAK_DITEMUKAN: 'Catatan tidak ditemukan (mungkin sudah dihapus).',
+  HARI_LIBUR: 'Tanggal itu hari libur, scan tidak bisa ditambahkan.', SUDAH_ADA: 'Catatan itu sudah ada.', TIDAK_DITEMUKAN: 'Catatan tidak ditemukan (mungkin sudah dihapus).',
   SISWA_TIDAK_ADA: 'Siswa tidak ditemukan.', SISWA_TIDAK_AKTIF: 'Siswa tidak aktif pada tanggal itu.',
   BULAN_DIARSIPKAN: 'Bulan itu sudah diarsipkan, tidak bisa dikoreksi.'
 };
@@ -1603,7 +1621,7 @@ function bukaApp(nama, peran){
   $('t-arsip').classList.toggle('hide', peran !== 'admin');
   $('t-pengguna').classList.toggle('hide', peran !== 'admin');
   $('t-pengaturan').classList.toggle('hide', peran !== 'admin');
-  tab('scan'); mulaiApp(); layarMenyala();
+  PERAN = peran; tab('scan'); cekLibur(); muatLibur(); mulaiApp(); layarMenyala();
 }
 function keluar(){ google.script.run.logout(TOKEN); try{ localStorage.removeItem('profil'); }catch(e){} tampilLogin(''); }
 if(TOKEN){
@@ -1665,7 +1683,6 @@ if(!$('login').classList.contains('hide')) muatVideo();
 tglHdr();
 
 // ===== KALENDER PENDIDIKAN (tampilan sama dengan SAKA, hanya lihat) =====
-const KP = { data: null, ta: (new Date().getMonth() >= 6 ? 0 : -1) + new Date().getFullYear(), smt: new Date().getMonth() >= 6 ? 'ganjil' : 'genap' };
 const KP_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const KP_AWAL = [['Kegiatan Sekolah','#2563eb'],['Libur','#dc2626'],['Ujian','#d97706'],['Semester','#7c3aed'],['Lainnya','#64748b']];
 const kpIso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
@@ -1684,14 +1701,14 @@ function kpBulan(y, m) {
     const iso = kpIso(y, m, d), h = (kosong + d - 1) % 7;
     const ada = KP.data.agenda.filter(a => iso >= a.mulai && iso <= (a.selesai || a.mulai)).sort((a, b) => kpLama(a) - kpLama(b));
     const warnai = ada.length && !libur(h);
-    sel += '<td><span class="kp-tgl' + (libur(h) ? ' kp-merah' : '') + (new Date(y, m, d).toDateString() === hariIni ? ' kp-ini' : '') + '"' +
+    sel += '<td data-tgl="' + iso + '"><span class="kp-tgl' + (libur(h) ? ' kp-merah' : '') + (new Date(y, m, d).toDateString() === hariIni ? ' kp-ini' : '') + '"' +
       (warnai ? ' style="background:' + kpWarna(ada[0].kategori) + ';color:' + kpTeks(kpWarna(ada[0].kategori)) + '"' : '') + '>' + d + '</span></td>';
     if (h === 6 && d < akhir) sel += '</tr><tr>';
   }
   const a0 = kpIso(y, m, 1), a1 = kpIso(y, m, akhir);
   const tgl = s => Number(s.slice(8)) + (s.slice(5, 7) === a0.slice(5, 7) ? '' : ' ' + KP_BULAN[Number(s.slice(5, 7)) - 1].slice(0, 3));
   const daftar = KP.data.agenda.filter(a => a.mulai <= a1 && (a.selesai || a.mulai) >= a0).sort((a, b) => a.mulai.localeCompare(b.mulai))
-    .map(a => '<p title="' + esc(a.deskripsi) + '"><b style="color:#000"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #64748b;margin-right:4px;background:' + kpWarna(a.kategori) + '"></span>' + tgl(a.mulai) +
+    .map(a => '<p data-id="' + esc(a.id || '') + '" title="' + esc(a.deskripsi) + '"><b style="color:#000"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #64748b;margin-right:4px;background:' + kpWarna(a.kategori) + '"></span>' + tgl(a.mulai) +
       (a.selesai && a.selesai !== a.mulai ? '–' + tgl(a.selesai) : '') + ':</b> ' + esc(a.kegiatan) + '</p>').join('');
   return '<div class="kp-kartu"><h4>' + KP_BULAN[m].toUpperCase() + ' ' + y + '</h4><table><tr>' +
     ['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((n, i) => '<th class="' + (libur(i) ? 'kp-merah' : '') + '">' + n + '</th>').join('') +
@@ -1706,7 +1723,7 @@ function kpGambar() {
     bulan.push(kpBulan(KP.ta + (i > 5 ? 1 : 0), (i + 6) % 12));
   }
   $('kp-isi').innerHTML = '<div class="kp-kartu"><div class="kp-baris">' + btn('mundur', '‹') + '<b>TA ' + KP.ta + '/' + (KP.ta + 1) + '</b>' + btn('maju', '›') +
-    btn('ganjil', 'Ganjil', KP.smt === 'ganjil') + btn('genap', 'Genap', KP.smt === 'genap') + btn('penuh', 'Satu Tahun', KP.smt === 'penuh') + btn('cetak', 'Cetak / PDF') +
+    btn('ganjil', 'Ganjil', KP.smt === 'ganjil') + btn('genap', 'Genap', KP.smt === 'genap') + btn('penuh', 'Satu Tahun', KP.smt === 'penuh') + btn('cetak', 'Cetak / PDF') + (PERAN === 'admin' ? btn('tambah', '+ Kegiatan', true) : '') +
     '</div><div class="kp-baris" style="margin-top:10px;font-size:11px;font-weight:700">' +
     kpKategori().map(k => '<span><span style="display:inline-block;width:10px;height:10px;border:1px solid #64748b;background:' + kpWarna(k.nama) + '"></span> ' + esc(k.nama) + '</span>').join('') +
     '</div></div><div class="kp-grid" id="kp-grid">' + bulan.join('') + '</div>';
@@ -1715,7 +1732,7 @@ function siapKalender() {
   if (!KP.data) { try { KP.data = JSON.parse(localStorage.kalender || 'null'); } catch (e) {} }
   if (KP.data) kpGambar(); else $('kp-isi').innerHTML = '<p class="kp-kartu">Memuat kalender...</p>';
   google.script.run
-    .withSuccessHandler(function(r) { KP.data = r; try { localStorage.kalender = JSON.stringify(r); } catch (e) {} kpGambar(); })
+    .withSuccessHandler(function(r) { terimaKalender(r); kpGambar(); })
     .withFailureHandler(function(e) {
       if (gagalSesi(e) || KP.data) return;
       $('kp-isi').innerHTML = '<p class="kp-kartu">Kalender belum bisa dimuat. Periksa koneksi, lalu buka lagi menu ini.</p>';
@@ -1732,15 +1749,101 @@ function kpCetak() {
   setTimeout(function() { w.print(); }, 300);
 }
 document.addEventListener('click', function(ev) {
-  const el = ev.target.closest('#kp-isi [data-aksi]');
+  const el = ev.target.closest('#kp-isi [data-aksi], #kp-isi [data-id], #kp-isi [data-tgl], .kp-tirai [data-aksi]');
   if (!el) return;
-  const x = el.dataset.aksi;
+  const x = el.dataset.aksi, admin = PERAN === 'admin';
+  if (!x) {
+    if (!admin) return;
+    if (el.dataset.id) return kpForm(KP.data.agenda.find(function(a) { return a.id === el.dataset.id; }));
+    return kpForm({ mulai: el.dataset.tgl });
+  }
   if (x === 'mundur') KP.ta--;
   else if (x === 'maju') KP.ta++;
+  else if (x === 'ganjil' || x === 'genap' || x === 'penuh') KP.smt = x;
   else if (x === 'cetak') return kpCetak();
-  else KP.smt = x;
+  else if (x === 'tambah') return kpForm({});
+  else if (x === 'tutup') return kpTutup();
+  else if (x === 'simpan') return kpKirim('simpanKegiatan', {
+    id: $('kp-id').value, mulai: $('kp-mulai').value, selesai: $('kp-selesai').value,
+    kegiatan: $('kp-kegiatan').value.trim(), deskripsi: $('kp-desk').value.trim(), kategori: $('kp-kategori').value });
+  else if (x === 'hapus') { if (confirm('Hapus kegiatan ini? Di SAKA juga ikut terhapus.')) kpKirim('hapusKegiatan', $('kp-id').value); return; }
   kpGambar();
 });
+function kpForm(a) {
+  if (!a) return;
+  kpTutup();
+  const d = document.createElement('div');
+  d.className = 'kp-tirai';
+  d.innerHTML = '<div class="kp-kartu"><b>' + (a.id ? 'Ubah' : 'Tambah') + ' kegiatan</b><input type="hidden" id="kp-id">' +
+    '<label>Tanggal mulai<input type="date" id="kp-mulai"></label><label>Tanggal selesai (boleh kosong)<input type="date" id="kp-selesai"></label>' +
+    '<label>Kegiatan<input id="kp-kegiatan" maxlength="150"></label><label>Deskripsi<textarea id="kp-desk" rows="2" maxlength="300"></textarea></label>' +
+    '<label>Kategori<select id="kp-kategori">' + kpKategori().map(function(k) { return '<option>' + esc(k.nama) + '</option>'; }).join('') + '</select></label>' +
+    '<div id="kp-pesan" style="color:#b91c1c;font-size:12px;margin-bottom:8px"></div><div class="kp-baris"><button class="kp-btn on" data-aksi="simpan">Simpan</button>' +
+    (a.id ? '<button class="kp-btn" data-aksi="hapus">Hapus</button>' : '') + '<button class="kp-btn" data-aksi="tutup">Batal</button></div></div>';
+  document.body.appendChild(d);
+  $('kp-id').value = a.id || ''; $('kp-mulai').value = a.mulai || ''; $('kp-selesai').value = a.selesai || '';
+  $('kp-kegiatan').value = a.kegiatan || ''; $('kp-desk').value = a.deskripsi || '';
+  if (a.kategori) $('kp-kategori').value = a.kategori;
+}
+function kpTutup() { const t = document.querySelector('.kp-tirai'); if (t) t.remove(); }
+function kpTombol(mati) { document.querySelectorAll('.kp-tirai button').forEach(function(b) { b.disabled = mati; }); }
+function kpKirim(fn, isi) {
+  const PESAN = { KEGIATAN_BELUM_LENGKAP: 'Tanggal mulai dan kegiatan wajib diisi.', TANGGAL_SELESAI_SALAH: 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+    KEGIATAN_TIDAK_ADA: 'Kegiatan sudah tidak ada. Buka ulang menu Kalender.', DILARANG: 'Hanya admin yang boleh mengubah kalender.' };
+  kpTombol(true);
+  google.script.run
+    .withSuccessHandler(function(r) { kpTutup(); terimaKalender(r); kpGambar(); })
+    .withFailureHandler(function(e) {
+      if (gagalSesi(e)) return kpTutup();
+      const m = (e && e.message) || String(e);
+      kpTombol(false);
+      if ($('kp-pesan')) $('kp-pesan').textContent = PESAN[m] || 'Gagal menyimpan: ' + m;
+    })[fn](TOKEN, isi);
+}
+
+// ===== KUNCI SCAN PADA HARI LIBUR =====
+function terimaKalender(r) {
+  KP.data = r;
+  try { localStorage.kalender = JSON.stringify(r); } catch (e) {}
+  cekLibur();
+}
+function liburPada(t) {
+  let k = KP.data;
+  if (!k) { try { k = KP.data = JSON.parse(localStorage.kalender || 'null'); } catch (e) {} }
+  if (!k) return '';
+  const a = k.agenda.find(function(x) { return /libur/i.test(x.kategori) && t >= x.mulai && t <= (x.selesai || x.mulai); });
+  if (a) return a.kegiatan;
+  const m = (k.manual || []).find(function(x) { return x[0] === t; });
+  if (m) return m[1] || 'Hari libur';
+  const p = t.split('-'), hari = new Date(p[0], p[1] - 1, p[2]).getDay();
+  if (hari === 0) return 'Hari Minggu';
+  if (hari === 6 && k.hariEfektif !== '6') return 'Hari Sabtu';
+  return '';
+}
+function isoHariIni() {
+  const d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+// Mengunci / membuka tab Scan sesuai kalender. Mengembalikan true bila hari ini libur.
+function cekLibur() {
+  if (!TOKEN) return false;
+  const ket = liburPada(isoHariIni());
+  const kunci = !!ket, tadi = $('p-scan').classList.contains('libur');
+  $('p-scan').classList.toggle('libur', kunci);
+  $('libur-ket').textContent = ket;
+  if (kunci) {
+    if (PA) tutupAwal();
+    if (KAM && started) {
+      try { KAM.stop().then(function() { KAM.clear(); started = false; cekLibur(); }, function() {}); } catch (e) {}
+    }
+  } else if (tadi) mulaiKamera();
+  return kunci;
+}
+function muatLibur() {
+  if (!TOKEN) return;
+  google.script.run.withSuccessHandler(terimaKalender).withFailureHandler(function(e) { gagalSesi(e); }).getKalender(TOKEN);
+}
+setInterval(muatLibur, 300000);
 </script>
 </body>
 </html>
