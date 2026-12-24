@@ -389,6 +389,17 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
   nav #t-lain .logo-ik{display:block;width:2.2rem;height:2.2rem;pointer-events:none}
   nav #t-lain[aria-expanded=true]{transform:scale(1.08)}
 }
+.mode{display:flex;gap:8px;margin-bottom:10px}.mode button{flex:1}
+table.mx{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;text-align:center}
+.mx th,.mx td{padding:5px 1px;border-bottom:1px solid var(--line);text-align:center}
+.mx .nm{text-align:left;padding-left:6px;width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.mx .jm{width:26px}
+.mx.minggu .nm{width:38%}.mx.minggu .jm{width:auto}
+.mx b.T{color:var(--warn)}.mx b.A{color:var(--bad)}.mx b.H{color:var(--ok)}.mx b.S,.mx b.I{color:var(--brand)}
+#mx-cetak{display:none}
+.mx.rapat{font-size:10px}.mx.rapat .nm{width:88px;padding-left:2px}.mx.rapat .jm{width:auto}.mx.rapat th,.mx.rapat td{padding-left:0;padding-right:0}.mx.rapat thead th.jm{font-size:9px;letter-spacing:-.3px;text-transform:none}.mx.rapat small,.mx.rapat th i{display:none}.mx th i{font-style:normal}
+body.lebar main{max-width:none}
+@media print{#mx-layar{display:none!important}#mx-cetak{display:block!important}.mx{font-size:9px}.mx .nm{width:130px}.mx .jm{width:auto}.mx th,.mx td{padding:2px 0;border:1px solid #999}}
 </style>
 </head>
 <body>
@@ -497,6 +508,22 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 </section>
 
 <section id="p-lap" class="hide">
+  <div class="mode noprint"><button class="btn" id="md-rekap" onclick="modeLap(false)">Rekap</button><button class="btn alt" id="md-tgl" onclick="modeLap(true)">Per tanggal</button></div>
+  <div id="l-matriks" class="hide">
+    <div class="row noprint"><select id="mx-kelas" aria-label="Kelas"></select><input type="month" id="mx-bulan" aria-label="Bulan"></div>
+    <div class="row noprint"><button class="btn" onclick="muatMatriks()">Tampilkan</button></div>
+    <div id="mx-judul" class="stat" style="font-weight:700;color:var(--ink)"></div>
+    <div id="mx-info" class="stat" aria-live="polite"></div>
+    <div id="mx-nav" class="row noprint hide" style="align-items:center;justify-content:space-between">
+      <button class="btn alt" aria-label="Minggu sebelumnya" onclick="geserMinggu(-1)">&#8592;</button><b id="mx-minggu"></b><button class="btn alt" aria-label="Minggu berikutnya" onclick="geserMinggu(1)">&#8594;</button>
+    </div>
+    <div id="mx-layar" style="overflow-x:auto"></div>
+    <div id="mx-cetak"></div>
+    <p class="stat">H hadir, T terlambat, S sakit, I izin/dispensasi, A alpa, L libur. Ketuk nama untuk melihat jam masuk dan pulang.</p>
+    <div id="mx-rinci" class="panel noprint hide"></div>
+    <div class="row noprint"><button class="btn" onclick="csvMatriks()">Unduh CSV</button><button class="btn" onclick="window.print()">Cetak / PDF</button></div>
+  </div>
+  <div id="l-rekap">
   <div class="noprint">
     <div class="row"><select id="l-cepat" onchange="pilihCepat()"></select></div>
     <div class="row"><input type="date" id="l-dari"><input type="date" id="l-sampai"></div>
@@ -506,6 +533,7 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
   <div id="l-info" class="stat"></div>
   <div style="overflow-x:auto"><table id="l-tabel"></table></div>
   <div class="row noprint" style="margin-top:10px"><button class="btn" onclick="csv()">Unduh CSV</button><button class="btn" onclick="window.print()">Cetak / PDF</button></div>
+</div>
 </section>
 
 <section id="p-arsip" class="hide">
@@ -769,6 +797,7 @@ function tab(t){
   $('t-kalbar').classList.toggle('on', diBar);
   if(diBar) $('t-lain').classList.remove('on');
   if(t==='lap') siapLaporan();
+  aturLebar(t==='lap' && MODE_TGL);
   if(t==='izin') siapIzin();
   if(t==='koreksi') siapKoreksi();
   if(t==='arsip') siapArsip();
@@ -1426,6 +1455,126 @@ function csv(){
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff'+txt], {type:'text/csv'}));
   a.download = 'laporan-kehadiran-'+LAP.dari+'-sd-'+LAP.sampai+'.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// --- Laporan per tanggal ---
+var MX = null, MG = 0, MODE_TGL = false;
+// HP ditentukan dari sisi layar terpendek, jadi tetap per minggu walau HP diputar mendatar.
+function diHP(){ return Math.min(screen.width, screen.height) < 600; }
+function aturLebar(aktif){
+  document.body.classList.toggle('lebar', aktif && !diHP());
+  var st = $('mx-page');
+  if(aktif && !st){ st = document.createElement('style'); st.id = 'mx-page'; st.textContent = '@page{size:landscape;margin:8mm}'; document.head.appendChild(st); }
+  if(!aktif && st) st.remove();
+}
+function modeLap(tgl){
+  MODE_TGL = tgl;
+  $('l-matriks').classList.toggle('hide', !tgl); $('l-rekap').classList.toggle('hide', tgl);
+  $('md-tgl').classList.toggle('alt', !tgl); $('md-rekap').classList.toggle('alt', tgl);
+  aturLebar(tgl);
+  if(!tgl) return;
+  if(!$('mx-kelas').options.length){
+    var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
+    $('mx-kelas').innerHTML = Object.keys(ks).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+  }
+  if(!$('mx-bulan').value) $('mx-bulan').value = hariIni().substring(0,7);
+}
+function muatMatriks(){
+  var bln = $('mx-bulan').value, kls = $('mx-kelas').value;
+  if(!bln || !kls){ $('mx-info').textContent = 'Pilih kelas dan bulan.'; return; }
+  MX = null; ['mx-layar','mx-cetak','mx-judul'].forEach(function(i){ $(i).innerHTML = ''; });
+  $('mx-nav').classList.add('hide'); $('mx-rinci').classList.add('hide');
+  $('mx-info').textContent = 'Memuat...';
+  google.script.run.withSuccessHandler(function(r){
+    if(r.arsip){ $('mx-info').textContent = 'Bulan ini sudah diarsipkan, rincian per tanggal tidak tersedia.'; return; }
+    MX = r;
+    // buka minggu yang memuat hari ini
+    var w = daftarMinggu(), h = hariIni(); MG = 0;
+    w.forEach(function(g, i){ if(r.tanggal[g[0]].t <= h) MG = i; });
+    $('mx-judul').textContent = 'Kehadiran ' + r.kelas + ' - ' + BULAN[Number(r.bulan.slice(5))-1] + ' ' + r.bulan.slice(0,4);
+    $('mx-info').textContent = r.siswa.length + ' siswa';
+    gambarMatriks();
+  }).withFailureHandler(function(e){
+    if(!gagalSesi(e)) $('mx-info').textContent = 'Gagal memuat. Periksa koneksi.';
+  }).getMatriks(TOKEN, bln, kls);
+}
+// Kelompok indeks tanggal per minggu (Senin sebagai awal minggu)
+function daftarMinggu(){
+  var out = [], kunci = null;
+  MX.tanggal.forEach(function(x, i){
+    var d = new Date(x.t+'T12:00:00'); d.setDate(d.getDate() - (d.getDay()+6)%7);
+    var k = hariIni(d);
+    if(k !== kunci){ kunci = k; out.push([]); }
+    out[out.length-1].push(i);
+  });
+  return out;
+}
+function hitungKode(x){
+  var n = {H:0,T:0,S:0,I:0,A:0};
+  x.sel.forEach(function(k){ if(n[k] !== undefined) n[k]++; });
+  return [n.H, n.T, n.S, n.I, n.A];
+}
+function tabelMatriks(idx, total, kelasCss){
+  var HR = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  var h = '<table class="mx '+kelasCss+'"><thead><tr><th class="nm">Nama</th>';
+  idx.forEach(function(i){
+    var d = new Date(MX.tanggal[i].t+'T12:00:00');
+    h += '<th class="jm" title="'+esc(MX.tanggal[i].libur)+'">'+d.getDate()+'<br><small>'+HR[d.getDay()]+'</small></th>';
+  });
+  if(total) ['H','T','S','I','A'].forEach(function(k){ h += '<th class="jm"><i>&Sigma;</i>'+k+'</th>'; });
+  h += '</tr></thead><tbody>';
+  MX.siswa.forEach(function(x, n){
+    h += '<tr><td class="nm" tabindex="0" onclick="rinciSiswa('+n+')" onkeydown="if(event.key===\'Enter\')rinciSiswa('+n+')">'+esc(x.nama)+'</td>';
+    idx.forEach(function(i){ var k = x.sel[i]; h += '<td><b class="'+k+'">'+k+'</b></td>'; });
+    if(total) hitungKode(x).forEach(function(v){ h += '<td>'+v+'</td>'; });
+    h += '</tr>';
+  });
+  return h + '</tbody></table>';
+}
+function gambarMatriks(){
+  if(!MX) return;
+  var semua = MX.tanggal.map(function(x, i){ return i; });
+  var penuh = tabelMatriks(semua, true, '');
+  $('mx-cetak').innerHTML = penuh;
+  var hp = diHP(), w = daftarMinggu();
+  $('mx-nav').classList.toggle('hide', !hp || !w.length);
+  if(hp && w.length){
+    var g = w[MG], a = MX.tanggal[g[0]].t, b = MX.tanggal[g[g.length-1]].t;
+    $('mx-minggu').textContent = Number(a.slice(8)) + '\u2013' + Number(b.slice(8)) + ' ' + BULAN[Number(a.slice(5,7))-1];
+    $('mx-layar').innerHTML = tabelMatriks(g, false, 'minggu');
+  } else {
+    $('mx-layar').innerHTML = penuh;
+    // cukup lebar untuk semua tanggal; bila layar kurang lebar, tabel bisa digeser
+    // Tablet tegak: kolom dirapatkan supaya sebulan penuh tetap muat tanpa digeser
+    var t = $('mx-layar').firstChild;
+    if($('mx-layar').clientWidth < 140 + (semua.length+5)*22) t.classList.add('rapat');
+    else t.style.minWidth = (140 + (semua.length+5)*22) + 'px';
+  }
+}
+function geserMinggu(a){
+  if(!MX) return;
+  MG = Math.max(0, Math.min(daftarMinggu().length-1, MG+a));
+  gambarMatriks();
+}
+function rinciSiswa(n){
+  var x = MX.siswa[n], c = hitungKode(x), el = $('mx-rinci');
+  el.innerHTML = '<b>'+esc(x.nama)+'</b> ('+esc(x.nis)+')<br>H '+c[0]+' &middot; T '+c[1]+' &middot; S '+c[2]+' &middot; I '+c[3]+' &middot; A '+c[4]+
+    '<table class="mx" style="margin-top:8px"><thead><tr><th>Tanggal</th><th>Ket.</th><th>Masuk</th><th>Pulang</th></tr></thead><tbody>'+
+    MX.tanggal.map(function(t, i){
+      var j = x.jam[i];
+      return '<tr><td>'+t.t.slice(8)+'/'+t.t.slice(5,7)+'</td><td><b class="'+x.sel[i]+'">'+x.sel[i]+'</b></td><td>'+(j[0]||'-')+'</td><td>'+(j[1]||'-')+(j[2]==='Pulang awal' ? ' (awal)' : '')+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  el.classList.remove('hide'); el.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function csvMatriks(){
+  if(!MX) return;
+  var rows = [['NIS','Nama'].concat(MX.tanggal.map(function(x){ return x.t; }), ['H','T','S','I','A'])]
+    .concat(MX.siswa.map(function(x){ return [x.nis, x.nama].concat(x.sel, hitungKode(x)); }));
+  var txt = rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff'+txt], {type:'text/csv'}));
+  a.download = 'presensi-'+MX.kelas+'-'+MX.bulan+'.csv';
   document.body.appendChild(a); a.click(); a.remove();
 }
 
