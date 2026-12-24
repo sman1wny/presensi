@@ -397,6 +397,7 @@ table.mx{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;t
 .mx.minggu .nm{width:38%}.mx.minggu .jm{width:auto}
 .mx b.T{color:var(--warn)}.mx b.A{color:var(--bad)}.mx b.H{color:var(--ok)}.mx b.S,.mx b.I{color:var(--brand)}
 #mx-cetak{display:none}
+@media print{.hal{break-after:page}.hal:last-child{break-after:auto}.semua #mx-info{display:none}.hal .mx th,.hal .mx td{padding:0;line-height:13px;font-size:8.5px}.hal .mx th{line-height:10px}.hal small{font-size:9px}.semua #mx-judul,.semua>p.stat{display:none}}
 .mx.rapat{font-size:10px}.mx.rapat .nm{width:88px;padding-left:2px}.mx.rapat .jm{width:auto}.mx.rapat th,.mx.rapat td{padding-left:0;padding-right:0}.mx.rapat thead th.jm{font-size:9px;letter-spacing:-.3px;text-transform:none}.mx.rapat small,.mx.rapat th i{display:none}.mx th i{font-style:normal}
 body.lebar main{max-width:none}
 @media print{#mx-layar{display:none!important}#mx-cetak{display:block!important}.mx{font-size:9px}.mx .nm{width:130px}.mx .jm{width:auto}.mx th,.mx td{padding:2px 0;border:1px solid #999}}
@@ -1204,11 +1205,11 @@ function setJenis(j){
 function siapIzin(){
   if($('z-kelas').options.length < 1){
     var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
-    $('z-kelas').innerHTML = '<option value="">Pilih kelas</option>' + Object.keys(ks).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+    $('z-kelas').innerHTML = '<option value="">Pilih kelas</option>' + Object.keys(ks).sort(urutKelas).map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
   }
   if($('zf-kelas').options.length < 1){
     var ks2 = {}; Object.keys(S).forEach(function(n){ ks2[S[n].k] = 1; });
-    $('zf-kelas').innerHTML = '<option value="">Semua kelas</option>' + Object.keys(ks2).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+    $('zf-kelas').innerHTML = '<option value="">Semua kelas</option>' + Object.keys(ks2).sort(urutKelas).map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
     $('zf-kelas').value = $('z-kelas').value; // awalnya mengikuti kelas yang sedang dipilih di formulir
   }
   if(!$('z-awal').value){
@@ -1313,7 +1314,7 @@ function hapusZ(el){
 // --- Cetak kartu QR (isi QR = NIS) ---
 function kelasQR(){
   var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
-  var o = Object.keys(ks).sort();
+  var o = Object.keys(ks).sort(urutKelas);
   $('q-kelas').innerHTML = o.map(function(k){return '<option>'+k+'</option>'}).join('');
   buatKartu();
 }
@@ -1423,7 +1424,7 @@ function siapLaporan(){
   if(!$('l-cepat').options.length) siapCepat();
   if($('l-kelas').options.length < 2){
     var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
-    $('l-kelas').innerHTML = '<option value="">Semua kelas</option>' + Object.keys(ks).sort().map(function(k){ return '<option>'+k+'</option>'; }).join('');
+    $('l-kelas').innerHTML = '<option value="">Semua kelas</option>' + Object.keys(ks).sort(urutKelas).map(function(k){ return '<option>'+k+'</option>'; }).join('');
   }
   if(!$('l-dari').value){
     var t = new Date(), iso = t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
@@ -1458,6 +1459,9 @@ function csv(){
   document.body.appendChild(a); a.click(); a.remove();
 }
 
+// Urutan kelas alami: 11 F1, 11 F2, ... 11 F10
+function urutKelas(a, b){ return String(a).localeCompare(String(b), 'id', {numeric:true}); }
+
 // --- Laporan per tanggal ---
 var MX = null, MG = 0, MODE_TGL = false;
 // HP ditentukan dari sisi layar terpendek, jadi tetap per minggu walau HP diputar mendatar.
@@ -1476,7 +1480,8 @@ function modeLap(tgl){
   if(!tgl) return;
   if(!$('mx-kelas').options.length){
     var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
-    $('mx-kelas').innerHTML = Object.keys(ks).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+    $('mx-kelas').innerHTML = '<option value="*">Semua kelas (cetak)</option>' + Object.keys(ks).sort(urutKelas).map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+    $('mx-kelas').selectedIndex = 1; // awalnya kelas pertama, bukan semua
   }
   if(!$('mx-bulan').value) $('mx-bulan').value = hariIni().substring(0,7);
 }
@@ -1492,13 +1497,30 @@ function muatMatriks(){
     // buka minggu yang memuat hari ini
     var w = daftarMinggu(), h = hariIni(); MG = 0;
     w.forEach(function(g, i){ if(r.tanggal[g[0]].t <= h) MG = i; });
-    $('mx-judul').textContent = 'Kehadiran ' + r.kelas + ' - ' + BULAN[Number(r.bulan.slice(5))-1] + ' ' + r.bulan.slice(0,4);
+    $('mx-judul').textContent = 'Kehadiran ' + (r.kelas === '*' ? 'semua kelas' : r.kelas) + ' - ' + namaBulan(r.bulan);
     $('mx-info').textContent = r.siswa.length + ' siswa';
     gambarMatriks();
   }).withFailureHandler(function(e){
     if(!gagalSesi(e)) $('mx-info').textContent = 'Gagal memuat. Periksa koneksi.';
   }).getMatriks(TOKEN, bln, kls);
 }
+function namaBulan(b){ return BULAN[Number(b.slice(5))-1] + ' ' + b.slice(0,4); }
+// Semua kelas: satu tabel per kelas, tiap kelas mulai di halaman baru
+function siapCetakSemua(){
+  var kel = {};
+  MX.siswa.forEach(function(x){ (kel[x.kelas] = kel[x.kelas] || []).push(x); });
+  var urut = Object.keys(kel).sort(urutKelas), semua = MX.tanggal.map(function(x, i){ return i; }), asli = MX.siswa;
+  var h = urut.map(function(k){
+    MX.siswa = kel[k];
+    return '<div class="hal"><b>Kehadiran '+esc(k)+' - '+namaBulan(MX.bulan)+'</b>'+tabelMatriks(semua, true, '')+
+      '<small>H hadir, T terlambat, S sakit, I izin/dispensasi, A alpa, L libur</small></div>';
+  }).join('');
+  MX.siswa = asli;
+  $('mx-cetak').innerHTML = h;
+  $('mx-layar').innerHTML = '';
+  $('mx-info').textContent = urut.length+' kelas, '+asli.length+' siswa siap dicetak. Tekan Cetak / PDF (satu kelas per halaman).';
+}
+
 // Kelompok indeks tanggal per minggu (Senin sebagai awal minggu)
 function daftarMinggu(){
   var out = [], kunci = null;
@@ -1534,6 +1556,9 @@ function tabelMatriks(idx, total, kelasCss){
 }
 function gambarMatriks(){
   if(!MX) return;
+  var smua = MX.kelas === '*';
+  $('l-matriks').classList.toggle('semua', smua);
+  if(smua){ $('mx-nav').classList.add('hide'); siapCetakSemua(); return; }
   var semua = MX.tanggal.map(function(x, i){ return i; });
   var penuh = tabelMatriks(semua, true, '');
   $('mx-cetak').innerHTML = penuh;
@@ -1569,12 +1594,12 @@ function rinciSiswa(n){
 }
 function csvMatriks(){
   if(!MX) return;
-  var rows = [['NIS','Nama'].concat(MX.tanggal.map(function(x){ return x.t; }), ['H','T','S','I','A'])]
-    .concat(MX.siswa.map(function(x){ return [x.nis, x.nama].concat(x.sel, hitungKode(x)); }));
+  var rows = [['NIS','Nama','Kelas'].concat(MX.tanggal.map(function(x){ return x.t; }), ['H','T','S','I','A'])]
+    .concat(MX.siswa.map(function(x){ return [x.nis, x.nama, x.kelas].concat(x.sel, hitungKode(x)); }));
   var txt = rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff'+txt], {type:'text/csv'}));
-  a.download = 'presensi-'+MX.kelas+'-'+MX.bulan+'.csv';
+  a.download = 'presensi-'+(MX.kelas === '*' ? 'semua-kelas' : MX.kelas)+'-'+MX.bulan+'.csv';
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -1673,7 +1698,7 @@ function pesanKoreksi(e){
 function siapKoreksi(){
   if($('k-kelas').options.length < 1){
     var ks = {}; Object.keys(S).forEach(function(n){ ks[S[n].k] = 1; });
-    $('k-kelas').innerHTML = '<option value="">Pilih kelas</option>' + Object.keys(ks).sort().map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
+    $('k-kelas').innerHTML = '<option value="">Pilih kelas</option>' + Object.keys(ks).sort(urutKelas).map(function(k){ return '<option>'+esc(k)+'</option>'; }).join('');
   }
   if(!$('k-tgl').value) $('k-tgl').value = hariIni();
   muatKoreksi();
