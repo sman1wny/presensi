@@ -465,6 +465,12 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
       <button class="btn alt" onclick="tutupAwal()">Batal</button>
     </div>
   </div>
+  <div id="jam-warn" class="panel hide" style="color:var(--bad);font-weight:600"></div>
+  <div id="gagal-box" class="panel hide">
+    <div style="font-weight:700;color:var(--bad);margin-bottom:6px">Gagal tersimpan (<span id="gagal-n">0</span>)</div>
+    <div id="gagal-list" style="max-height:220px;overflow:auto;font-size:14px"></div>
+    <button class="btn alt" style="margin-top:8px" onclick="hapusGagal()">Sudah ditangani, hapus daftar</button>
+  </div>
   <div class="stat"><span id="cnt">Scan sesi ini: 0</span><span id="antri">Antrean kirim: 0</span></div>
   <div class="row aksi" style="margin-top:8px">
     <label class="btnf">Scan dari foto<input type="file" id="foto" accept="image/*" capture="environment" hidden onchange="scanFoto(this)"></label>
@@ -681,6 +687,46 @@ var KP = { data: null, ta: (new Date().getMonth() >= 6 ? 0 : -1) + new Date().ge
 var S = {}, mode = 'MASUK', done = new Set(), cnt = 0, busy = false, started = false;
 var queue = JSON.parse(localStorage.antrean || '[]');
 var lastCode = '', lastTime = 0;
+var EKSTRA = {}, TOLAK_LAMA = false;
+try{ TOLAK_LAMA = localStorage.tolakLama === '1'; }catch(e){}
+var GAGAL = [];
+try{ GAGAL = JSON.parse(localStorage.gagal || '[]'); }catch(e){}
+
+// --- Scan yang ditolak server disimpan di HP sampai ditangani ---
+function catatGagal(list){
+  list.forEach(function(g){
+    var s = S[g.nis];
+    g.nama = s ? s.n : '(nama tidak diketahui)'; g.kelas = s ? s.k : '';
+    GAGAL.unshift(g);
+    // boleh discan ulang
+    if(hariIni(new Date(g.waktu)) === hariIni()) done.delete((g.jenis==='MASUK' ? 'MASUK' : 'PULANG')+'|'+g.nis);
+  });
+  GAGAL = GAGAL.slice(0, 200);
+  try{ localStorage.gagal = JSON.stringify(GAGAL); }catch(e){}
+  gambarGagal();
+}
+function gambarGagal(){
+  $('gagal-box').classList.toggle('hide', !GAGAL.length);
+  $('gagal-n').textContent = GAGAL.length;
+  $('gagal-list').innerHTML = GAGAL.map(function(g){
+    var d = new Date(g.waktu);
+    return '<div style="padding:6px 0;border-bottom:1px solid #8884"><b>'+esc(g.nama)+'</b> '+esc(g.kelas)+' &middot; '+esc(g.nis)+
+      '<br>'+esc(g.jenis)+' '+hariIni(d)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' &mdash; '+esc(g.alasan)+'</div>';
+  }).join('');
+}
+function hapusGagal(){
+  if(!confirm('Hapus daftar gagal? Pastikan sudah dicatat ulang lewat tab Koreksi bila perlu.')) return;
+  GAGAL = []; try{ localStorage.removeItem('gagal'); }catch(e){} gambarGagal();
+}
+
+// --- Peringatan bila jam HP berbeda lebih dari 2 menit dari jam server ---
+function cekJam(kini){
+  if(!kini) return;
+  var selisih = Date.now() - kini, el = $('jam-warn');
+  el.classList.toggle('hide', Math.abs(selisih) <= 120000);
+  el.textContent = 'Jam HP ini '+(selisih > 0 ? 'lebih cepat' : 'lebih lambat')+' sekitar '+Math.round(Math.abs(selisih)/60000)+
+    ' menit dari server. Aktifkan jam otomatis di pengaturan HP sebelum melanjutkan scan.';
+}
 var HARI = hariIni();
 
 // --- Ganti hari: kosongkan daftar "sudah scan" dan ambil jadwal baru ---
@@ -760,8 +806,11 @@ function belumPulang(){
 var OFFLINE = false, PA = null;
 function muat(d){
   OFFLINE = false;
+  cekJam(d.kini);
+  gambarGagal();
   S = {};
-  d.siswa.forEach(function(r){ S[r[0]] = {n:r[1], k:r[2]}; });
+  d.siswa.forEach(function(r){ S[r[0]] = {n:r[1], k:r[2], q:r[3]}; });
+  if(d.tolakLama !== undefined){ TOLAK_LAMA = d.tolakLama; try{ localStorage.tolakLama = TOLAK_LAMA ? '1' : ''; }catch(e){} }
   done = new Set(d.sudah);
   HARI = hariIni();
   // scan hari ini yang masih antre tetap dianggap sudah discan
@@ -793,6 +842,7 @@ function segarkanJadwal(){
   if(!TOKEN || document.hidden) return;
   google.script.run.withSuccessHandler(function(r){
     pingGagal = false; terakhirOk = Date.now();
+    cekJam(r.kini);
     if(r.tanggal === hariIni()) pakaiJadwal(r.jadwal);
     if(OFFLINE) mulaiApp(); // sinyal sudah kembali: muat ulang daftar siswa dan daftar "sudah scan" dari server
     tandaSambung();
@@ -920,19 +970,26 @@ function tampil(cls, n, k, s){
   var h = $('hasil'); h.className = cls;
   h.innerHTML = '<div class="n">'+n+'</div><div class="k">'+k+'</div><div class="s">'+s+'</div>';
 }
-function manual(){ var v = $('manual').value; $('manual').value = ''; if(v) onScan(v, true); }
+function manual(){ var v = $('manual').value; $('manual').value = ''; if(v) onScan(v, true, true); }
 
-function onScan(text, paksa){
+function onScan(text, paksa, diketik){
   if(cekLibur()) return;
   if(PA) return; // form alasan pulang awal sedang terbuka: selesaikan atau batalkan dulu
-  var nis = String(text).trim(), now = Date.now();
-  if(!paksa && nis === lastCode && now - lastTime < 3000) return;
-  lastCode = nis; lastTime = now;
+  var teks = String(text).trim(), now = Date.now();
+  // Kamera mengirim objek sebagai argumen kedua, jadi harus dibandingkan dengan true.
+  if(paksa !== true && teks === lastCode && now - lastTime < 3000) return;
+  lastCode = teks; lastTime = now;
+  // Isi QR: NIS.kode (kartu lama hanya NIS)
+  var bagian = teks.split('.'), nis = bagian[0], kode = bagian[1] || '';
   gantiHari();
   modeOtomatis();
   if(!AKSES[mode]){ bunyi(200); tampil('bad','Tidak ada akses','Akun ini tidak diizinkan scan '+NAMA_MODE[mode],'AKSES DITOLAK'); return; }
   var s = S[nis];
   if(!s){ bunyi(200); tampil('bad','Tidak dikenal','NIS: '+esc(nis.substring(0,40)),'QR TIDAK TERDAFTAR'); return; }
+  if(kode && s.q && kode !== s.q){ bunyi(200); tampil('bad', esc(s.n), esc(s.k), 'QR PALSU - PERIKSA KARTU SISWA'); return; }
+  var lama = !kode && diketik !== true;
+  if(lama && TOLAK_LAMA){ bunyi(200); tampil('bad', esc(s.n), esc(s.k), 'KARTU LAMA - GUNAKAN KARTU BARU'); return; }
+  EKSTRA = {kode:kode, manual:diketik === true};
   // PULANG AWAL memakai kolom pulang yang sama dengan PULANG, jadi kuncinya juga PULANG.
   var jenis = mode==='AWAL' ? 'PULANG' : mode;
   var key = jenis+'|'+nis;
@@ -943,11 +1000,11 @@ function onScan(text, paksa){
   var d = new Date(), hm = ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
   var telat = mode==='MASUK' && hm > J.batas;
   var w = d.toISOString();
-  queue.push({nis:nis, jenis:mode, waktu:w});
+  queue.push({nis:nis, jenis:mode, waktu:w, kode:kode, manual:EKSTRA.manual});
   RIWAYAT.push({nis:nis, jenis:mode, waktu:w}); if(RIWAYAT.length > 20) RIWAYAT.shift();
   simpanAntrean();
   bunyi(telat ? 440 : 880);
-  tampil(telat?'warn':'ok', esc(s.n), esc(s.k), mode==='PULANG' ? 'PULANG TERCATAT' : (telat ? 'TERLAMBAT' : 'TEPAT WAKTU'));
+  tampil(telat?'warn':'ok', esc(s.n), esc(s.k) + (lama ? ' \u00b7 KARTU LAMA' : ''), mode==='PULANG' ? 'PULANG TERCATAT' : (telat ? 'TERLAMBAT' : 'TEPAT WAKTU'));
   $('cnt').textContent = 'Scan sesi ini: '+cnt;
   kirim();
 }
@@ -960,7 +1017,7 @@ function mulaiAwal(nis, s){
     tampil('bad', esc(s.n), esc(s.k), 'BELUM SCAN MASUK - TIDAK BISA PULANG AWAL<br><small style="font-weight:400">Bila baru scan masuk di HP lain, muat ulang halaman ini.</small>');
     return;
   }
-  PA = {nis:nis};
+  PA = {nis:nis, kode:EKSTRA.kode, manual:EKSTRA.manual};
   $('awal-nama').textContent = s.n+' ('+s.k+')';
   $('awal-alasan').value = ''; $('awal-ket').value = ''; $('awal-err').textContent = '';
   $('awal-form').classList.remove('hide');
@@ -983,7 +1040,7 @@ function simpanAwal(){
   var alasan = (a + (k ? ' - '+k : '')).substring(0, 100);
   var w = new Date().toISOString();
   done.add('PULANG|'+nis); cnt++;
-  queue.push({nis:nis, jenis:'PULANG', waktu:w, awal:true, alasan:alasan});
+  queue.push({nis:nis, jenis:'PULANG', waktu:w, awal:true, alasan:alasan, kode:PA.kode, manual:PA.manual});
   RIWAYAT.push({nis:nis, jenis:'PULANG', waktu:w, awal:true}); if(RIWAYAT.length > 20) RIWAYAT.shift();
   simpanAntrean();
   tutupAwal();
@@ -1009,6 +1066,12 @@ function kirim(paksa){
   google.script.run.withSuccessHandler(function(r){
     queue.splice(0, b.length); busy = false; gagalKirim = 0; tundaSampai = 0; pingGagal = false; terakhirOk = Date.now();
     simpanAntrean(); if(queue.length) kirim();
+    if(r && r.gagal && r.gagal.length){
+      catatGagal(r.gagal);
+      bunyi(200);
+      tampil('bad','Ditolak server', r.gagal.length+' catatan tidak tersimpan. Lihat daftar "Gagal tersimpan".','');
+      return;
+    }
     if(r && r.tanpaAkses) tampil('bad','Ditolak server', r.tanpaAkses+' catatan tidak tersimpan karena akun ini tidak punya akses untuk jenis scan tersebut. Hubungi admin.','');
     else if(r && r.libur) tampil('bad','Ditolak server', r.libur+' catatan tidak tersimpan karena bertanggal hari libur.','');
     else if(r && r.tolak) tampil('bad','Pulang awal ditolak server', r.tolak+' catatan tidak tersimpan (siswa belum tercatat masuk atau alasan kosong). Periksa di tab Koreksi.','');
@@ -1227,10 +1290,14 @@ function kelasQR(){
 }
 function buatKartu(){
   var k = $('q-kelas').value, box = $('kartu'); box.innerHTML = '';
+  // Jangan membuat kartu tanpa kode rahasia (daftar siswa belum dimuat dari server).
+  if(Object.keys(S).some(function(n){return S[n].k===k && !S[n].q})){
+    box.textContent = 'Kode kartu belum tersedia. Sambungkan internet, lalu muat ulang aplikasi.'; return;
+  }
   Object.keys(S).filter(function(n){return S[n].k===k}).forEach(function(nis){
     var c = document.createElement('div'); c.className = 'kt';
     var q = document.createElement('div'); q.className = 'q'; c.appendChild(q);
-    new QRCode(q, {text:nis, width:110, height:110});
+    new QRCode(q, {text:S[nis].q ? nis+'.'+S[nis].q : nis, width:110, height:110});
     var t = document.createElement('div');
     t.innerHTML = '<b>'+S[nis].n+'</b><br>'+k+' &middot; '+nis; c.appendChild(t);
     box.appendChild(c);
