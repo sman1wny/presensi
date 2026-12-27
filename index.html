@@ -352,7 +352,13 @@ th{background:#f8fafc;color:#64748b;font-weight:700}
 .kp-grid table{width:100%;text-align:center;font-size:12px;font-weight:600}
 .kp-grid th{padding:6px 0;font-size:10px;background:#2563eb;color:#fff}.kp-grid th.kp-merah{background:#e11d48;color:#fff}.kp-grid td{height:32px;color:#000}
 .kp-tgl{display:inline-block;width:24px;line-height:24px;border-radius:7px}
-.kp-merah{color:#e11d48}.kp-ini{outline:2px solid #0f172a}
+.kp-merah{color:#e11d48}
+/* Hari ini: efek kaca */
+.kp-ini,.kp-grid .kp-ini{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:12px;font-weight:800;outline:0;
+ background:linear-gradient(145deg,rgba(255,255,255,.75) 0%,rgba(34,170,100,.28) 45%,rgba(23,112,74,.42) 100%);
+ border:1px solid rgba(255,255,255,.95);
+ box-shadow:inset 0 2px 2px rgba(255,255,255,.95),inset 0 -3px 6px rgba(12,74,56,.22),0 0 0 1px rgba(23,112,74,.35),0 5px 12px rgba(23,112,74,.35);
+ -webkit-backdrop-filter:blur(8px) saturate(1.6);backdrop-filter:blur(8px) saturate(1.6)}
 .kp-ag{border-top:1px solid #e2e8f0;padding:8px 12px;font-size:11px}
 .kp-ag p{padding:2px 0}
 .kp-grid h4{margin:0}.kp-grid table{margin:0;border:0;border-radius:0;box-shadow:none;background:#fff;border-collapse:collapse;table-layout:fixed}.kp-grid th,.kp-grid td{border:0;padding-left:0;padding-right:0;text-align:center;text-transform:none}.kp-grid th:first-child,.kp-grid td:first-child,.kp-grid th:last-child,.kp-grid td:last-child{padding-left:0;padding-right:0;border-radius:0}
