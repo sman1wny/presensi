@@ -772,16 +772,28 @@ function hapusGagal(){
 // --- Peringatan bila jam HP berbeda lebih dari 2 menit dari jam server ---
 function cekJam(kini){
   if(!kini) return;
-  var selisih = Date.now() - kini, el = $('jam-warn');
+  var selisih = -OFFSET, el = $('jam-warn');
   el.classList.toggle('hide', Math.abs(selisih) <= 120000);
   el.textContent = 'Jam HP ini '+(selisih > 0 ? 'lebih cepat' : 'lebih lambat')+' sekitar '+Math.round(Math.abs(selisih)/60000)+
-    ' menit dari server. Aktifkan jam otomatis di pengaturan HP sebelum melanjutkan scan.';
+    ' menit dari server. Waktu scan sudah disesuaikan dengan jam server.';
+}
+// --- Waktu acuan = jam server. OFFSET = selisih server dengan jam HP (disimpan untuk mode offline) ---
+var OFFSET = 0;
+try{ OFFSET = Number(localStorage.offset) || 0; }catch(e){}
+function sekarang(){ return new Date(Date.now() + OFFSET); }
+function jamWib(d){ return new Date(d.getTime() + 7*3600000).toISOString().substring(11,16); }
+function selaraskan(kini, mulai){
+  if(!kini) return;
+  var tiba = Date.now();
+  if(mulai && tiba - mulai > 15000) return; // jawaban terlalu lambat untuk dijadikan acuan
+  OFFSET = Math.round(kini - (mulai ? (mulai + tiba)/2 : tiba));
+  try{ localStorage.offset = OFFSET; }catch(e){}
 }
 var HARI = hariIni();
 
 // --- Ganti hari: kosongkan daftar "sudah scan" dan ambil jadwal baru ---
 function hariIni(d){
-  d = d || new Date();
+  if(!d) return new Date(sekarang().getTime() + 7*3600000).toISOString().substring(0,10);
   return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
 }
 function gantiHari(){
@@ -790,7 +802,8 @@ function gantiHari(){
   TANPA_MASUK = []; gambarTanpaMasuk();
   cekLibur(); muatLibur();
   $('cnt').textContent = 'Scan sesi ini: 0';
-  google.script.run.withSuccessHandler(muat).withFailureHandler(gagalSesi).getData(TOKEN);
+  var mulai = Date.now();
+  google.script.run.withSuccessHandler(function(d){ selaraskan(d.kini, mulai); muat(d); }).withFailureHandler(gagalSesi).getData(TOKEN);
 }
 setInterval(gantiHari, 30000);
 
@@ -854,8 +867,7 @@ function tetapMode(m){
   infoMode();
 }
 function belumPulang(){
-  var d = new Date(), hm = ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
-  return hm < J.pulang;
+  return jamWib(sekarang()) < J.pulang;
 }
 
 // --- Data awal: daftar siswa disimpan di HP supaya hasil scan langsung tampil ---
@@ -877,7 +889,8 @@ function muat(d){
   mulaiKamera();
 }
 function mulaiApp(){
-google.script.run.withSuccessHandler(muat).withFailureHandler(function(e){
+var mulai = Date.now();
+google.script.run.withSuccessHandler(function(d){ selaraskan(d.kini, mulai); muat(d); }).withFailureHandler(function(e){
   if(gagalSesi(e)) return;
   try{
     var s = JSON.parse(localStorage.siswa || '[]');
@@ -896,8 +909,10 @@ function pakaiJadwal(j){
 }
 function segarkanJadwal(){
   if(!TOKEN || document.hidden) return;
+  var mulai = Date.now();
   google.script.run.withSuccessHandler(function(r){
     pingGagal = false; terakhirOk = Date.now();
+    selaraskan(r.kini, mulai);
     cekJam(r.kini);
     if(r.tanggal === hariIni()) pakaiJadwal(r.jadwal);
     if(OFFLINE) mulaiApp(); // sinyal sudah kembali: muat ulang daftar siswa dan daftar "sudah scan" dari server
@@ -1053,8 +1068,8 @@ function onScan(text, paksa, diketik){
   if(mode==='PULANG' && belumPulang()){ bunyi(200); tampil('bad', esc(s.n), esc(s.k), (AKSES.AWAL ? 'BELUM WAKTU PULANG - GUNAKAN TAB PULANG AWAL' : 'BELUM WAKTU PULANG (MULAI '+J.pulang+')')); return; }
   if(mode==='AWAL'){ mulaiAwal(nis, s); return; }
   done.add(key); cnt++;
-  var d = new Date(), hm = ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
-  var telat = mode==='MASUK' && hm > J.batas;
+  var d = sekarang();
+  var telat = mode==='MASUK' && jamWib(d) > J.batas;
   var w = d.toISOString();
   queue.push({nis:nis, jenis:mode, waktu:w, kode:kode, manual:EKSTRA.manual});
   RIWAYAT.push({nis:nis, jenis:mode, waktu:w}); if(RIWAYAT.length > 20) RIWAYAT.shift();
@@ -1094,7 +1109,7 @@ function simpanAwal(){
   if(a === 'Lainnya' && !k){ $('awal-err').textContent = 'Isi catatan untuk alasan Lainnya.'; return; }
   if(!belumPulang()){ tutupAwal(); tampil('warn', esc(s.n), esc(s.k), (AKSES.PULANG ? 'SUDAH WAKTU PULANG - GUNAKAN TAB PULANG' : 'SUDAH WAKTU PULANG - PULANG CEPAT TIDAK BERLAKU')); return; }
   var alasan = (a + (k ? ' - '+k : '')).substring(0, 100);
-  var w = new Date().toISOString();
+  var w = sekarang().toISOString();
   done.add('PULANG|'+nis); cnt++;
   queue.push({nis:nis, jenis:'PULANG', waktu:w, awal:true, alasan:alasan, kode:PA.kode, manual:PA.manual});
   RIWAYAT.push({nis:nis, jenis:'PULANG', waktu:w, awal:true}); if(RIWAYAT.length > 20) RIWAYAT.shift();
@@ -1149,7 +1164,7 @@ function tandaSambung(){
   var el = $('net'), t = $('net-t'), dot = $('net-dot');
   if(!el || !t || !dot) return;
   var n = queue.length, cls = 'ok', teks = '';
-  var tua = n > 0 && (Date.now() - new Date(queue[0].waktu).getTime() > 120000);
+  var tua = n > 0 && (sekarang().getTime() - new Date(queue[0].waktu).getTime() > 120000);
   var detik = Math.max(0, Math.ceil((tundaSampai - Date.now()) / 1000));
   if(navigator.onLine === false){
     cls = 'bad';
