@@ -734,6 +734,27 @@ function catatGagal(list){
   try{ localStorage.gagal = JSON.stringify(GAGAL); }catch(e){}
   gambarGagal();
 }
+var TANPA_MASUK = [];
+function catatTanpaMasuk(list){
+  list.forEach(function(nis){ if(TANPA_MASUK.indexOf(nis) < 0) TANPA_MASUK.unshift(nis); });
+  gambarTanpaMasuk();
+  bunyi(300);
+  var s = S[list[list.length-1]] || {n:list[list.length-1], k:''};
+  tampil('warn', esc(s.n), esc(s.k), 'PULANG TERCATAT, TETAPI BELUM SCAN MASUK');
+}
+function gambarTanpaMasuk(){
+  var box = $('tm-box');
+  if(!box){
+    box = document.createElement('div'); box.id = 'tm-box';
+    box.style.cssText = 'background:#fffbeb;border:1px solid #f59e0b;border-radius:14px;padding:12px;margin-bottom:10px;color:#78350f';
+    $('gagal-box').parentNode.insertBefore(box, $('gagal-box'));
+  }
+  box.classList.toggle('hide', !TANPA_MASUK.length);
+  box.innerHTML = '<b>Belum scan masuk ('+TANPA_MASUK.length+')</b>' + TANPA_MASUK.map(function(nis){
+    var s = S[nis] || {n:nis, k:''};
+    return '<div style="padding:4px 0">'+esc(s.n)+' '+esc(s.k)+'</div>';
+  }).join('');
+}
 function gambarGagal(){
   $('gagal-box').classList.toggle('hide', !GAGAL.length);
   $('gagal-n').textContent = GAGAL.length;
@@ -766,6 +787,7 @@ function hariIni(d){
 function gantiHari(){
   if(!TOKEN || HARI === hariIni()) return;
   HARI = hariIni(); done = new Set(); cnt = 0;
+  TANPA_MASUK = []; gambarTanpaMasuk();
   cekLibur(); muatLibur();
   $('cnt').textContent = 'Scan sesi ini: 0';
   google.script.run.withSuccessHandler(muat).withFailureHandler(gagalSesi).getData(TOKEN);
@@ -814,6 +836,10 @@ function setMode(m, dariAuto){
   // Tab PULANG hanya boleh dipakai sejak jam boleh pulang (ikut jadwal hari itu).
   if(m === 'PULANG' && belumPulang()){
     if(!dariAuto) tampil('warn','Belum waktunya pulang','Boleh pulang mulai '+J.pulang+'. Siswa yang pulang lebih awal: pakai tab PULANG AWAL','');
+    return;
+  }
+  if(m === 'AWAL' && !belumPulang()){
+    if(!dariAuto) tampil('warn','Sudah waktu pulang','Pulang cepat tidak berlaku lagi, pakai tab PULANG','');
     return;
   }
   if(!dariAuto) AUTO = false;
@@ -1096,6 +1122,7 @@ function kirim(paksa){
   google.script.run.withSuccessHandler(function(r){
     queue.splice(0, b.length); busy = false; gagalKirim = 0; tundaSampai = 0; pingGagal = false; terakhirOk = Date.now();
     simpanAntrean(); if(queue.length) kirim();
+    if(r && r.tanpaMasuk && r.tanpaMasuk.length) catatTanpaMasuk(r.tanpaMasuk);
     if(r && r.gagal && r.gagal.length){
       catatGagal(r.gagal);
       bunyi(200);
@@ -1635,9 +1662,9 @@ function modeOtomatis(){
   var bp = belumPulang();
   $('m-MASUK').disabled = !AKSES.MASUK;
   $('m-PULANG').disabled = bp || !AKSES.PULANG;
-  $('m-AWAL').disabled = !AKSES.AWAL;
+  $('m-AWAL').disabled = !bp || !AKSES.AWAL;
   // Mode yang tidak (lagi) diizinkan: kembali ke otomatis.
-  if(!AKSES[mode]) AUTO = true;
+  if(!AKSES[mode] || (!bp && mode === 'AWAL')) AUTO = true;
   if(!AUTO){
     // Mode manual yang tertinggal di PULANG (misalnya jadwal diubah lebih siang) dikembalikan ke mode lain yang diizinkan.
     if(bp && mode === 'PULANG' && (AKSES.MASUK || AKSES.AWAL)) setMode(AKSES.MASUK ? 'MASUK' : 'AWAL', true);
@@ -1645,7 +1672,7 @@ function modeOtomatis(){
     return;
   }
   var urut = bp ? ['MASUK','AWAL','PULANG'] : ['PULANG','MASUK','AWAL'];
-  var pilih = urut.filter(function(m){ return AKSES[m]; })[0];
+  var pilih = urut.filter(function(m){ return AKSES[m] && (bp || m !== 'AWAL'); })[0];
   if(!pilih){ infoMode(); return; }
   tetapMode(pilih);
 }
@@ -1677,6 +1704,7 @@ function batalTerakhir(){
   }).hapusScan(TOKEN, x.nis, x.jenis, hariIni(new Date(x.waktu)), 'Dibatalkan petugas saat scan');
 }
 function selesaiBatal(x, s){
+  if(x.jenis === 'PULANG'){ TANPA_MASUK = TANPA_MASUK.filter(function(n){ return n !== x.nis; }); gambarTanpaMasuk(); }
   RIWAYAT.pop(); done.delete(x.jenis+'|'+x.nis); cnt = Math.max(0, cnt-1);
   $('cnt').textContent = 'Scan sesi ini: '+cnt;
   tampil('warn', esc(s.n), esc(s.k), 'DIBATALKAN ('+(x.awal ? 'PULANG AWAL' : x.jenis)+')');
