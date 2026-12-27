@@ -2056,11 +2056,21 @@ function kpGambar() {
     kpKategori().map(k => '<span><span style="display:inline-block;width:10px;height:10px;border:1px solid #64748b;background:' + kpWarna(k.nama) + '"></span> ' + esc(k.nama) + '</span>').join('') +
     '</div></div><div class="kp-grid" id="kp-grid">' + bulan.join('') + '</div>';
 }
+// Arahkan kalender ke bulan berisi hari ini
+function kpKeHariIni() {
+  const el = document.querySelector('#kp-grid .kp-ini');
+  if (el) (el.closest('.kp-kartu') || el).scrollIntoView({ block: 'center' });
+}
 function siapKalender() {
+  const t = hariIni(), y = Number(t.substring(0, 4)), m = Number(t.substring(5, 7)) - 1;
+  KP.ta = m >= 6 ? y : y - 1;
+  if (KP.smt !== 'penuh') KP.smt = m >= 6 ? 'ganjil' : 'genap';
+  let digeser = false; // petugas sudah menggulir sendiri: jangan dipindahkan lagi
+  ['touchstart', 'wheel'].forEach(function(n) { window.addEventListener(n, function() { digeser = true; }, { once: true, passive: true }); });
   if (!KP.data) { try { KP.data = JSON.parse(localStorage.kalender || 'null'); } catch (e) {} }
-  if (KP.data) kpGambar(); else $('kp-isi').innerHTML = '<p class="kp-kartu">Memuat kalender...</p>';
+  if (KP.data) { kpGambar(); kpKeHariIni(); } else $('kp-isi').innerHTML = '<p class="kp-kartu">Memuat kalender...</p>';
   google.script.run
-    .withSuccessHandler(function(r) { terimaKalender(r); kpGambar(); })
+    .withSuccessHandler(function(r) { terimaKalender(r); kpGambar(); if (!digeser) kpKeHariIni(); })
     .withFailureHandler(function(e) {
       if (gagalSesi(e) || KP.data) return;
       $('kp-isi').innerHTML = '<p class="kp-kartu">Kalender belum bisa dimuat. Periksa koneksi, lalu buka lagi menu ini.</p>';
